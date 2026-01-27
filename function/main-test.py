@@ -53,9 +53,25 @@ class TestPolicyValidity(unittest.TestCase):
         self.assertFalse(self.is_invalid(statements))
 
     def test_valid_policy_with_list_condition_values(self):
+        """Test invalid policy with list of condition values."""
+        statements = [{"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"}, "Condition": {"StringEquals": {"aws:PrincipalOrgID": ["o-example123", "o-other456"]}}}]
+        self.assertTrue(self.is_invalid(statements))
+
+    @patch('main.C_VALUE', ['o-example123', 'o-other456'])
+    def test_valid_policy_with_list_condition_values_2(self):
         """Test valid policy with list of condition values."""
         statements = [{"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"}, "Condition": {"StringEquals": {"aws:PrincipalOrgID": ["o-example123", "o-other456"]}}}]
         self.assertFalse(self.is_invalid(statements))
+
+    def test_valid_policy_with_wildcard_principal(self):
+        """Test valid policy with wildcard principal and condition."""
+        statements = [{"Effect": "Allow", "Principal": "*", "Condition": {"StringEquals": {"aws:PrincipalOrgID": "o-example123"}}}]
+        self.assertFalse(self.is_invalid(statements))
+
+    def test_invalid_policy_with_wildcard_principal_missing_condition(self):
+        """Test invalid policy with wildcard principal but missing condition."""
+        statements = [{"Effect": "Allow", "Principal": "*"}]
+        self.assertTrue(self.is_invalid(statements))
 
 
 if __name__ == '__main__':

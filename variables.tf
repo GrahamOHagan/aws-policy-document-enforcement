@@ -36,7 +36,7 @@ variable "python_runtime" {
 
 variable "condition" {
   description = "Required conditions to enforce on the policy."
-  type        = map(string)
+  type        = map(any)
   default = {
     operator = "StringEquals"
     key      = "aws:PrincipalOrgID"
