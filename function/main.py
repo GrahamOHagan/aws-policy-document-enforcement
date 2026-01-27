@@ -13,7 +13,7 @@ logger.setLevel(logging.INFO)
 
 C_OPERATOR = os.environ.get("OPERATOR")
 C_KEY = os.environ.get("KEY")
-C_VALUE = os.environ.get("VALUE")
+C_VALUE = [v.strip() for v in os.environ.get("VALUE", "").split(",")]
 
 
 def lambda_handler(event=None, _context=None):
@@ -100,9 +100,13 @@ def is_invalid(statements):
     for statement in statements:
         if statement['Effect'] == "Deny":
             continue
-        if "AWS" not in statement.get('Principal', {}):
+        principal = statement.get('Principal', {})
+        if principal != "*" and "AWS" not in principal:
             continue
-        aws_principals = statement['Principal']['AWS']
+        if principal == "*":
+            aws_principals = ["*"]
+        else:
+            aws_principals = principal['AWS']
         if isinstance(aws_principals, str):
             aws_principals = [aws_principals]
         non_cloudfront_principals = [
@@ -114,10 +118,12 @@ def is_invalid(statements):
         if "Condition" not in statement or C_OPERATOR not in statement['Condition'] or C_KEY not in statement['Condition'][C_OPERATOR]:
             return True
         key_values = statement['Condition'][C_OPERATOR][C_KEY]
-        if isinstance(key_values, str) and key_values != C_VALUE:
-            return True
-        if isinstance(key_values, list) and C_VALUE not in key_values:
-            return True
+        if isinstance(key_values, str):
+            if key_values not in C_VALUE:
+                return True
+        elif isinstance(key_values, list):
+            if not all(v in C_VALUE for v in key_values):
+                return True
         if not isinstance(key_values, (str, list)):
             return True
     return False
